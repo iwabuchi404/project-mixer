@@ -20,6 +20,7 @@ test('keyToString normalizes modifier+key combinations', async () => {
   assert.equal(keyToString({ ctrlKey: true, key: 'Enter' }), 'Ctrl+Enter');
   assert.equal(keyToString({ ctrlKey: true, key: 'b' }), 'Ctrl+B');
   assert.equal(keyToString({ metaKey: true, shiftKey: true, key: 'f' }), 'Meta+Shift+F');
+  assert.equal(keyToString({ metaKey: true, shiftKey: true, key: '|', code: 'Backslash' }), 'Meta+Shift+\\');
 });
 
 // --- evaluateWhen ---
@@ -254,6 +255,8 @@ test('macOS bindings use Cmd for application shortcuts without stealing terminal
 
   const copy = matchBinding({ metaKey: true, key: 'c' }, new Set(['terminalFocus']), mac);
   assert.equal(copy.command, 'terminal_copy');
+  const paneClose = matchBinding({ metaKey: true, shiftKey: true, key: '|', code: 'Backslash' }, new Set(['editorFocus']), mac);
+  assert.equal(paneClose.command, 'pane_close');
   const ctrlC = matchBinding({ ctrlKey: true, key: 'c' }, new Set(['terminalFocus']), mac);
   assert.equal(ctrlC, null, 'Ctrl+C must reach the terminal as SIGINT');
 });

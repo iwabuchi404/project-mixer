@@ -90,6 +90,9 @@ export function keyToString(e) {
   if (e.altKey) parts.push('Alt');
 
   let key = e.key;
+  // Shift+Backslash reports the shifted character '|' on a US keyboard.
+  // The shortcut is defined by the physical Backslash key, not that glyph.
+  if (key === '|' && e.shiftKey && e.code === 'Backslash') key = '\\';
   // Normalize special keys to readable names.
   if (key === ' ') key = 'Space';
   if (key === '/') key = 'Slash';
