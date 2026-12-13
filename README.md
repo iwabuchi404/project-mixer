@@ -16,7 +16,7 @@ Claude Code、Codex、Devin CLI、OpenCode などの AI エージェントを複
   - Markdown は `marked` + `DOMPurify` でサニタイズしてレンダリング
   - 相対パスの画像参照も `<base>` タグで解決
 - **ローカルブラウザ**: `localhost` / `127.0.0.1` / `[::1]` の開発サーバーをアプリ内の webview で開く
-- **スクラッチ Composer**: 画面下部に常設の編集領域。`Ctrl+Enter` でターミナルへ送信（bracketed paste 動的切り替え対応）
+- **スクラッチ Composer**: 画面下部に常設の編集領域。`Ctrl+Enter`（macOSでは `Cmd+Enter`）でターミナルへ送信（bracketed paste 動的切り替え対応）
 - **検索バー**: エディタ・プレビュー・スクラッチ共通の検索バー（CodeMirror 検索へ委譲）
 - **エージェント通知**: Claude Code / Codex / OpenCode の入力待ち状態をタブのバッジで表示
 - **セッション履歴**: 前回のエージェントセッションを自動復元する設定（File メニューから ask / auto 切替）
@@ -81,7 +81,7 @@ npm run dist:mac
 npm run dist:linux
 ```
 
-ビルド成果物は `dist/` に出力されます。
+ビルド成果物は `dist/` に出力されます。macOS向けに配布する場合は、Developer ID証明書とnotarization用のApple APIキー（またはApple ID認証情報）が必要です。署名なしの `.dmg` はローカル検証用で、ダウンロード後はGatekeeperに阻止されることがあります。
 
 ## 使い方
 
@@ -98,8 +98,8 @@ npm run dist:linux
 ### ペイン分割
 
 - ペインヘッダーの `│` / `─` ボタンでペインを分割（縦横切替可能）
-- `Ctrl+\` で分割、`Ctrl+Shift+\` で閉じる
-- `Ctrl+1`〜`Ctrl+4` でペイン切替
+- `Ctrl+\` / `Cmd+\`（macOS）で分割、`Ctrl+Shift+\` / `Cmd+Shift+\`（macOS）で閉じる
+- `Ctrl+1`〜`Ctrl+4` / `Cmd+1`〜`Cmd+4`（macOS）でペイン切替
 - タブはペイン間でドラッグ&ドロップ移動可能
 
 ### ファイルツリー
@@ -110,9 +110,9 @@ npm run dist:linux
 
 ### エディタ
 
-- **スクラッチ Composer**: 画面下部に常設の一時メモ領域。`Ctrl+Enter` でターミナルへ送信
-- **ファイルタブ**: 既存ファイルを CodeMirror 6 で編集。`Ctrl+S` で上書き保存
-- 選択範囲を `Ctrl+Shift+Enter` で `path:L10-L20` 形式でスクラッチへ挿入
+- **スクラッチ Composer**: 画面下部に常設の一時メモ領域。`Ctrl+Enter`（macOSでは `Cmd+Enter`）でターミナルへ送信
+- **ファイルタブ**: 既存ファイルを CodeMirror 6 で編集。`Ctrl+S`（macOSでは `Cmd+S`）で上書き保存
+- 選択範囲を `Ctrl+Shift+Enter`（macOSでは `Cmd+Shift+Enter`）で `path:L10-L20` 形式でスクラッチへ挿入
 
 ### プレビュー
 
@@ -124,22 +124,24 @@ npm run dist:linux
 
 ## ショートカット
 
-| キー | 動作 |
-|---|---|
-| `Ctrl+S` | ファイル保存 |
-| `Ctrl+Enter` | スクラッチの内容をターミナルへ送信 |
-| `Ctrl+I` | スクラッチへフォーカス |
-| `Ctrl+Shift+Z` | 最後に送信した内容を取り消す（スクラッチ） |
-| `Ctrl+F` | 検索バーを開く（エディタ・プレビュー・スクラッチ） |
-| `Ctrl+D` | 次の同じ文字列を選択に追加（エディタ・スクラッチ） |
-| `Ctrl+Shift+Enter` | 選択範囲をスクラッチへ挿入（エディタ） |
-| `Ctrl+B` | サイドバーの開閉 |
-| `Ctrl+Shift+F` | 検索ペインを開く |
-| `Ctrl+\` | ペイン分割 |
-| `Ctrl+Shift+\` | ペインを閉じる |
-| `Ctrl+1`〜`Ctrl+4` | ペイン切替 |
-| `Ctrl+Shift+C` | ターミナル コピー |
-| `Ctrl+A` | ターミナル 全選択 |
+| Windows / Linux | macOS | 動作 |
+|---|---|---|
+| `Ctrl+S` | `Cmd+S` | ファイル保存 |
+| `Ctrl+Enter` | `Cmd+Enter` | スクラッチの内容をターミナルへ送信 |
+| `Ctrl+I` | `Cmd+I` | スクラッチへフォーカス |
+| `Ctrl+Shift+Z` | `Cmd+Shift+Z` | 最後に送信した内容を取り消す（スクラッチ） |
+| `Ctrl+F` | `Cmd+F` | 検索バーを開く（エディタ・プレビュー・スクラッチ） |
+| `Ctrl+D` | `Cmd+D` | 次の同じ文字列を選択に追加（エディタ・スクラッチ） |
+| `Ctrl+Shift+Enter` | `Cmd+Shift+Enter` | 選択範囲をスクラッチへ挿入（エディタ） |
+| `Ctrl+B` | `Cmd+B` | サイドバーの開閉 |
+| `Ctrl+Shift+F` | `Cmd+Shift+F` | 検索ペインを開く |
+| `Ctrl+\` | `Cmd+\` | ペイン分割 |
+| `Ctrl+Shift+\` | `Cmd+Shift+\` | ペインを閉じる |
+| `Ctrl+1`〜`Ctrl+4` | `Cmd+1`〜`Cmd+4` | ペイン切替 |
+| `Ctrl+Shift+C` | `Cmd+C` | ターミナル コピー |
+| `Ctrl+A` | `Cmd+A` | ターミナル 全選択 |
+
+macOSでは `Ctrl+C` / `Ctrl+A` / `Ctrl+R` などのCtrlキーはシェル側へそのまま渡され、アプリのショートカットはCmdキーに割り当てられます。
 
 ## 技術スタック
 

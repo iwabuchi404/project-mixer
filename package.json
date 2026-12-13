@@ -1,6 +1,6 @@
 {
   "name": "project-mixer",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "description": "VSCode を 5〜8 枚開かなくて済むようにするデスクトップアプリ",
   "main": "main.js",
   "engines": {
@@ -8,13 +8,14 @@
   },
   "author": "Project Mixer",
   "scripts": {
+    "postinstall": "node src/main/node-pty-permissions.cjs",
     "start": "electron .",
     "start:dev": "electron . --dev",
     "rebuild": "electron-rebuild -f -w node-pty",
     "build": "node build.cjs",
     "build:renderer": "node build.cjs",
     "build:renderer:watch": "node build.cjs --watch",
-    "test": "npm run test:phase0 && npm run test:phase1 && npm run test:phase2 && npm run test:phase2.5 && npm run test:phase3 && npm run test:phase4 && npm run test:phase5 && npm run test:codemirror && npm run test:agent-notifications && npm run test:codex-notify && npm run test:devin-notifications && npm run test:refactor-r0 && npm run test:refactor-r2 && npm run test:refactor-r4 && npm run test:phase8 && npm run test:terminal-webgl && npm run test:attention && npm run test:session-history && npm run test:preview-guard && npm run test:terminal-launch && npm run test:devin-lifecycle && npm run test:hook-routing && npm run test:devin-hook-setup",
+    "test": "npm run test:phase0 && npm run test:phase1 && npm run test:phase2 && npm run test:phase2.5 && npm run test:phase3 && npm run test:phase4 && npm run test:phase5 && npm run test:codemirror && npm run test:agent-notifications && npm run test:codex-notify && npm run test:devin-notifications && npm run test:refactor-r0 && npm run test:refactor-r2 && npm run test:refactor-r4 && npm run test:phase8 && npm run test:terminal-webgl && npm run test:attention && npm run test:session-history && npm run test:preview-guard && npm run test:terminal-launch && npm run test:devin-lifecycle && npm run test:hook-routing && npm run test:devin-hook-setup && npm run test:mac-support",
     "test:phase0": "node --test test/hook-settings.test.cjs",
     "test:phase1": "node --test test/phase1.test.cjs",
     "test:phase2": "node --test test/phase2.test.cjs",
@@ -28,6 +29,7 @@
     "test:devin-lifecycle": "node --test test/devin-lifecycle-mapper.test.cjs",
     "test:hook-routing": "node --test test/hook-routing.test.cjs",
     "test:devin-hook-setup": "node --test test/devin-hook-setup.test.cjs",
+    "test:mac-support": "node --test test/mac-support.test.cjs",
     "test:codex-notify": "node --test test/codex-notify.test.cjs test/integration-probe.test.cjs",
     "test:refactor-r0": "node --test test/refactor-r0.test.cjs",
     "test:refactor-r2": "node --test test/refactor-r2.test.cjs",
@@ -82,6 +84,7 @@
     "directories": {
       "output": "dist"
     },
+    "afterPack": "./scripts/mac-after-pack.cjs",
     "files": [
       "main.js",
       "hook-settings.cjs",
@@ -121,6 +124,10 @@
       "createStartMenuShortcut": true
     },
     "mac": {
+      "files": [
+        "!node_modules/node-pty/build/**",
+        "!node_modules/node-pty/prebuilds/win32-*/**"
+      ],
       "target": [
         {
           "target": "dmg",

@@ -19,9 +19,9 @@ function getUserDevinConfigPath({ platform = process.platform, appData = process
     if (typeof appData !== 'string' || !appData.trim()) {
       throw new Error('APPDATA is not set; cannot locate the Devin user config');
     }
-    return path.join(appData, 'devin', 'config.json');
+    return path.win32.join(appData, 'devin', 'config.json');
   }
-  return path.join(home, '.devin', 'config.json');
+  return path.posix.join(home, '.devin', 'config.json');
 }
 
 // 計画 §9: the shared entry is identified by the bridge path,
