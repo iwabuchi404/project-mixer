@@ -11,7 +11,7 @@ function resolveUnixCommandPath(command, { env = process.env, fsModule = fs, pat
   if (typeof command !== 'string' || command.includes('/')) return command;
   const dirs = String(env.PATH || '').split(':').filter(Boolean);
   for (const dir of dirs) {
-    const candidate = pathModule.join(dir, command);
+    const candidate = pathModule.resolve(dir, command);
     try {
       fsModule.accessSync(candidate, fsModule.constants.X_OK);
       if (!fsModule.statSync(candidate).isDirectory()) return candidate;

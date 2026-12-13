@@ -61,6 +61,23 @@ test('resolveUnixCommandPath resolves executable bare names through PATH only', 
   assert.equal(resolveUnixCommandPath('/opt/tools/agentcli', { env }), '/opt/tools/agentcli');
 });
 
+test('resolveUnixCommandPath absolutizes relative PATH entries for PTY cwd changes', { skip: process.platform === 'win32' }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-relative-path-'));
+  fs.mkdirSync(path.join(root, 'bin'));
+  fs.writeFileSync(path.join(root, 'bin', 'agentcli'), '#!/bin/sh\n');
+  fs.chmodSync(path.join(root, 'bin', 'agentcli'), 0o755);
+
+  const previousCwd = process.cwd();
+  process.chdir(root);
+  try {
+    const resolved = resolveUnixCommandPath('agentcli', { env: { PATH: 'bin' } });
+    assert.equal(resolved, path.join(process.cwd(), 'bin', 'agentcli'));
+    assert.ok(path.isAbsolute(resolved), 'PTYs must not receive paths relative to the project cwd');
+  } finally {
+    process.chdir(previousCwd);
+  }
+});
+
 test('mac packaging excludes machine-local node-pty build output', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   assert.ok(pkg.build.mac.files.includes('!node_modules/node-pty/build/**'));
