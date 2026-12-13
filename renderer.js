@@ -10,7 +10,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import sharedScrollbarCss from './scrollbars.css';
 import { register, dispatch } from './src/commands/registry.js';
-import { BINDINGS, validateBindings, matchBinding, keyToString, evaluateWhen } from './src/keybindings/registry.js';
+import { getPlatformBindings, validateBindings, matchBinding, keyToString, evaluateWhen } from './src/keybindings/registry.js';
 import { getState, setState, subscribe, buildFocusState, getProjectScratchContent, getProjectBadge, getTabAttention, getTerminalAttentionSummary, getTerminalAgentBinding } from './src/store/index.js';
 import { clearTerminalAttention, markAgentNotificationSeen, receiveAgentNotification, setTerminalWaiting } from './src/notifications/state.mjs';
 import { reconcileAttention, forgetTabAttention, answerTabAttention, getAttentionStore, acknowledgeAttention, requestAgentAttention } from './src/attention/attention-wiring.mjs';
@@ -70,10 +70,23 @@ const PREVIEW_FONT = {
   darwin: '"SF Mono", Menlo, Monaco, "Hiragino Sans", monospace',
   linux: '"Noto Sans Mono CJK JP", "DejaVu Sans Mono", "Liberation Mono", monospace',
 }[PLATFORM];
+const ACTIVE_BINDINGS = getPlatformBindings(PLATFORM);
+
+function localizeShortcutText(text) {
+  if (!IS_MAC) return text;
+  return String(text).replace(/Ctrl\+Shift\+C/g, 'Cmd+C').replace(/Ctrl/g, 'Cmd');
+}
+
+if (IS_MAC) {
+  document.querySelectorAll('[title]').forEach((el) => {
+    el.title = localizeShortcutText(el.title);
+  });
+}
 
 const WIN_COMMANDS = ['pwsh.exe', 'powershell.exe', 'cmd.exe', 'wsl.exe', 'claude', 'codex', 'devin', 'opencode'];
-const UNIX_COMMANDS = ['bash', 'zsh', 'sh', 'claude', 'codex', 'devin', 'opencode'];
-const COMMANDS = IS_WIN ? WIN_COMMANDS : UNIX_COMMANDS;
+const MAC_COMMANDS = ['zsh', 'bash', 'sh', 'claude', 'codex', 'devin', 'opencode'];
+const LINUX_COMMANDS = ['bash', 'zsh', 'sh', 'claude', 'codex', 'devin', 'opencode'];
+const COMMANDS = IS_WIN ? WIN_COMMANDS : IS_MAC ? MAC_COMMANDS : LINUX_COMMANDS;
 
 const TERMINAL_LABELS = {
   'pwsh.exe': 'PowerShell 7',
@@ -5057,14 +5070,16 @@ async function startTerminalRuntime(t, isCurrent) {
       copyTerminalSelection();
     }, { signal: abort.signal });
 
-    // Phase 5 S0: xterm key handling. PM only intercepts Ctrl+Shift+* keys
-    // in the terminal. All other keys (Ctrl+F, Ctrl+R, Ctrl+S, etc.) must
-    // reach the shell. The global document keydown handler dispatches the
-    // command; this handler just prevents xterm from consuming the key.
+    // Phase 5 S0: xterm key handling. PM intercepts only application-owned
+    // shortcuts in the terminal: Ctrl+Shift+* on Windows/Linux and Cmd+* on
+    // macOS. Plain Ctrl keys must still reach the shell as control characters.
+    // The global document keydown handler dispatches the command; this handler
+    // just prevents xterm from consuming the key.
     terminal.attachCustomKeyEventHandler((e) => {
-      if (e.ctrlKey && e.shiftKey) {
+      const applicationShortcut = (e.ctrlKey && e.shiftKey) || (IS_MAC && e.metaKey);
+      if (applicationShortcut) {
         const ctx = new Set(['terminalFocus']);
-        const binding = matchBinding(e, ctx);
+        const binding = matchBinding(e, ctx, ACTIVE_BINDINGS);
         if (binding) return false; // don't pass to xterm/shell
       }
       return true; // pass to shell
@@ -5086,8 +5101,9 @@ async function startTerminalRuntime(t, isCurrent) {
     // focus-in (ESC [ I). Treat only actual keyboard, paste, and composition
     // events as user input so opening a focused TUI tab cannot clear waiting.
     terminal.onKey(({ key, domEvent }) => {
-      const isCopyShortcut = domEvent.ctrlKey && domEvent.shiftKey
-        && (domEvent.key === 'C' || domEvent.key === 'c');
+      const isCopyShortcut = IS_MAC
+        ? domEvent.metaKey && !domEvent.ctrlKey && (domEvent.key === 'C' || domEvent.key === 'c')
+        : domEvent.ctrlKey && domEvent.shiftKey && (domEvent.key === 'C' || domEvent.key === 'c');
       if (key && !isCopyShortcut) clearTerminalWaitingForUserInput(tabId);
     });
     termEl.addEventListener('paste', () => clearTerminalWaitingForUserInput(tabId), { capture: true, signal: abort.signal });
@@ -6513,7 +6529,7 @@ window.addEventListener('blur', closeOverlayMenus);
 // remains in their respective element listeners.
 
 // Validate the binding table at startup. Throws if conflicts are found.
-validateBindings(BINDINGS);
+validateBindings(ACTIVE_BINDINGS);
 
 function getFocusContext() {
   const ae = document.activeElement;
@@ -6560,11 +6576,17 @@ function getFocusContext() {
   return ctx;
 }
 
+function isPasteShortcut(e) {
+  if (String(e.key).toLowerCase() !== 'v' || e.shiftKey || e.altKey) return false;
+  return IS_MAC ? (e.metaKey && !e.ctrlKey) : (e.ctrlKey && !e.metaKey);
+}
+
 document.addEventListener('keydown', (e) => {
-  // Ctrl+V is handled by a dedicated listener below (clipboard image paste).
-  // It must NOT be preventDefault'd so native paste still works in terminals
-  // and textareas. The keybinding registry deliberately omits Ctrl+V.
-  if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && e.key === 'v') return;
+  // Ctrl+V (Cmd+V on macOS) is handled by a dedicated listener below
+  // (clipboard image paste). It must NOT be preventDefault'd so native paste
+  // still works in terminals and textareas. The keybinding registry
+  // deliberately omits it.
+  if (isPasteShortcut(e)) return;
 
   // Don't intercept when typing in input fields that aren't part of the
   // main editing surfaces (project name input, prompt modal, etc).
@@ -6573,12 +6595,12 @@ document.addEventListener('keydown', (e) => {
   if (ae && ae.tagName === 'INPUT' && ae !== treeFilterInput && ae !== searchInput && ae !== findInput) {
     // Allow global bindings (Ctrl+Shift+F) even in inputs.
     const key = keyToString(e);
-    const isGlobal = BINDINGS.some(b => b.key === key && (b.when === null || b.when === undefined || b.when === ''));
+    const isGlobal = ACTIVE_BINDINGS.some(b => b.key === key && (b.when === null || b.when === undefined || b.when === ''));
     if (!isGlobal) return;
   }
 
   const ctx = getFocusContext();
-  const binding = matchBinding(e, ctx);
+  const binding = matchBinding(e, ctx, ACTIVE_BINDINGS);
   if (binding) {
     e.preventDefault();
     e.stopPropagation();
@@ -6587,14 +6609,14 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ============================================================
-// Clipboard paste (Ctrl+V) -> save screenshot -> append path to scratch
+// Clipboard paste (Ctrl+V / Cmd+V) -> save screenshot -> append path to scratch
 // ============================================================
 // Not in the keybinding registry because it must NOT preventDefault —
 // native paste must still work in terminals and textareas. This listener
 // only acts when there's an image in the clipboard; text paste falls
 // through to the browser's default behavior.
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && e.key === 'v') {
+  if (isPasteShortcut(e)) {
     // Only handle image paste when a terminal or scratch editor is focused.
     // In modals, project name inputs, etc., native paste should work freely.
     const ctx = getFocusContext();

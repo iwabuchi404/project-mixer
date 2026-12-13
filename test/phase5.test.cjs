@@ -19,6 +19,7 @@ test('keyToString normalizes modifier+key combinations', async () => {
   assert.equal(keyToString({ key: '/' }), 'Slash');
   assert.equal(keyToString({ ctrlKey: true, key: 'Enter' }), 'Ctrl+Enter');
   assert.equal(keyToString({ ctrlKey: true, key: 'b' }), 'Ctrl+B');
+  assert.equal(keyToString({ metaKey: true, shiftKey: true, key: 'f' }), 'Meta+Shift+F');
 });
 
 // --- evaluateWhen ---
@@ -234,6 +235,27 @@ test('BINDINGS includes all migrated bindings', async () => {
   assert.ok(keys.includes('Ctrl+B'));
   assert.ok(keys.includes('Escape'));
   assert.ok(keys.includes('Ctrl+Shift+F'));
+  assert.ok(keys.includes('Ctrl+Shift+T'));
+  assert.ok(keys.includes('Ctrl+Shift+N'));
+});
+
+test('macOS bindings use Cmd for application shortcuts without stealing terminal Ctrl keys', async () => {
+  const { getPlatformBindings, matchBinding, validateBindings } = await loadKb();
+  const mac = getPlatformBindings('darwin');
+  validateBindings(mac);
+  const keys = mac.map((binding) => binding.key);
+  assert.ok(keys.includes('Meta+S'));
+  assert.ok(keys.includes('Meta+Enter'));
+  assert.ok(keys.includes('Meta+Shift+F'));
+  assert.ok(keys.includes('Meta+Shift+T'));
+  assert.ok(keys.includes('Meta+C'));
+  assert.ok(!keys.includes('Meta+Shift+C'));
+  assert.ok(!keys.includes('Ctrl+A'), 'Ctrl+A must remain the shell/readline key');
+
+  const copy = matchBinding({ metaKey: true, key: 'c' }, new Set(['terminalFocus']), mac);
+  assert.equal(copy.command, 'terminal_copy');
+  const ctrlC = matchBinding({ ctrlKey: true, key: 'c' }, new Set(['terminalFocus']), mac);
+  assert.equal(ctrlC, null, 'Ctrl+C must reach the terminal as SIGINT');
 });
 
 // ============================================================

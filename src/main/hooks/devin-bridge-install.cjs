@@ -34,6 +34,10 @@ function buildUnixWrapper(exePath, bridgePath) {
   ].join('\n');
 }
 
+function buildBridgeCommand(wrapperPath) {
+  return `"${wrapperPath.split('\\').join('/')}" --provider devin`;
+}
+
 // idempotent: rewriting identical contents is harmless.
 function deployDevinBridge({
   dir,
@@ -70,7 +74,7 @@ function deployDevinBridge({
   // execution (and cmd backgrounds too); a backslash-quoted path aborts
   // there with a bash quoting error (captured against Devin CLI
   // 3000.11.234, D5 verification 2026-10-31).
-  const pmCommand = `"${wrapperPath.split('\\').join('/')}" --provider devin`;
+  const pmCommand = buildBridgeCommand(wrapperPath);
   return { bridgePath, wrapperPath, pmCommand };
 }
 
@@ -84,4 +88,5 @@ module.exports = {
   isDevinBridgeDeployed,
   buildWindowsWrapper,
   buildUnixWrapper,
+  buildBridgeCommand,
 };

@@ -19,6 +19,7 @@ const {
   isDevinBridgeDeployed,
   buildWindowsWrapper,
   buildUnixWrapper,
+  buildBridgeCommand,
 } = require('../src/main/hooks/devin-bridge-install.cjs');
 const { buildHookBridgeScript } = require('../src/main/hooks/hook-bridge-source.cjs');
 
@@ -179,7 +180,11 @@ test('bridge deploy writes bridge, wrapper, and a bash-safe quoted command', () 
   // fails to parse; forward slashes inside quotes survive every context.
   assert.ok(deployed.pmCommand.startsWith('"') && deployed.pmCommand.includes('--provider devin'));
   assert.doesNotMatch(deployed.pmCommand.split('"')[1], /\\/, 'config command must not contain backslashes');
-  assert.ok(deployed.pmCommand.split('"')[1].startsWith('C:/'), 'drive separator uses a forward slash');
+  assert.equal(
+    buildBridgeCommand('C:\\hooks\\project-mixer-hook.cmd'),
+    '"C:/hooks/project-mixer-hook.cmd" --provider devin',
+    'Windows drive separator uses a forward slash in the hook command',
+  );
 });
 
 test('bridges wrapper stays profile-independent (dev never gets its own copy)', () => {

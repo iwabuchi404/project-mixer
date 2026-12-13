@@ -35,6 +35,8 @@ export const BINDINGS = [
   // AL-3: the Attention Inbox. Global like Ctrl+Shift+F, because the whole
   // point is reaching it without first finding the project or terminal.
   { key: 'Ctrl+Shift+A', command: 'attention_inbox_open', when: null },
+  { key: 'Ctrl+Shift+N', command: 'new_folder', when: '!terminalFocus' },
+  { key: 'Ctrl+Shift+T', command: 'create_terminal', when: null },
   { key: 'Slash', command: 'tree_filter_focus', when: 'treeFocus' },
   { key: 'Escape', command: 'tree_filter_clear', when: '!findOpen && treeFocus || !findOpen && treeFilterFocus' },
   { key: 'Escape', command: 'search_close', when: '!findOpen && searchFocus' },
@@ -58,14 +60,34 @@ export const BINDINGS = [
   { key: 'Ctrl+4', command: 'focus_pane_4', when: '!terminalFocus' },
 ];
 
+const DARWIN_KEY_OVERRIDES = new Map([
+  // macOS terminals copy with Cmd+C; Ctrl+C must remain SIGINT even when a
+  // selection exists. Every other application shortcut moves from Ctrl to Cmd.
+  ['Ctrl+Shift+C', 'Meta+C'],
+]);
+
+// macOS uses Cmd for application shortcuts, while Ctrl remains reserved for
+// terminal control characters. Keep BINDINGS in the Windows/Linux form and
+// derive the Mac table so the two platforms cannot drift apart.
+export function getPlatformBindings(platform) {
+  if (platform !== 'darwin') return BINDINGS;
+  return BINDINGS.map((binding) => {
+    const key = DARWIN_KEY_OVERRIDES.get(binding.key)
+      || (binding.key.startsWith('Ctrl+') ? `Meta+${binding.key.slice('Ctrl+'.length)}` : binding.key);
+    return { ...binding, key };
+  });
+}
+
 // --- Key normalization ---
 
 export function keyToString(e) {
   const parts = [];
+  // Meta-first keeps macOS shortcuts in the conventional Cmd+Shift form.
+  // When Meta is absent the historical Ctrl+Shift form is unchanged.
+  if (e.metaKey) parts.push('Meta');
   if (e.ctrlKey) parts.push('Ctrl');
   if (e.shiftKey) parts.push('Shift');
   if (e.altKey) parts.push('Alt');
-  if (e.metaKey) parts.push('Meta');
 
   let key = e.key;
   // Normalize special keys to readable names.
@@ -274,10 +296,10 @@ export function validateBindings(bindings) {
 
 // Find the best matching binding for a keyboard event and context.
 // Returns the binding object or null.
-export function matchBinding(event, contextSet) {
+export function matchBinding(event, contextSet, bindings = BINDINGS) {
   const key = keyToString(event);
   const ctx = contextSet instanceof Set ? contextSet : new Set(contextSet || []);
-  for (const binding of BINDINGS) {
+  for (const binding of bindings) {
     if (binding.key !== key) continue;
     if (evaluateWhen(binding.when, ctx)) return binding;
   }

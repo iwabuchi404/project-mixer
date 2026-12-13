@@ -40,6 +40,15 @@ const {
 const { DevinSessionMonitor } = require('./src/main/devin-session-monitor.cjs');
 const { listSessions, readTranscript } = require('./src/main/session-history.cjs');
 const { assertPathString, resolveProjectPath, resolveProjectRoot } = require('./src/main/path-safety.cjs');
+const { ensureMacPath } = require('./src/main/mac-environment.cjs');
+const { ensureNodePtySpawnHelpersExecutable } = require('./src/main/node-pty-permissions.cjs');
+const { resolveUnixCommandPath } = require('./src/main/unix-command-path.cjs');
+
+ensureMacPath();
+const nodePtyPermissionResult = ensureNodePtySpawnHelpersExecutable();
+for (const failure of nodePtyPermissionResult.failed) {
+  console.warn(`[node-pty] could not make spawn-helper executable: ${failure.path}: ${failure.error}`);
+}
 
 function normalizeCommandName(command) {
   return String(command || '').split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
@@ -361,7 +370,6 @@ function setupApplicationMenu() {
       submenu: [
         {
           label: 'Add Project...',
-          ...displayOnly('CmdOrCtrl+Shift+A'),
           click: () => dispatchToRenderer('add_project'),
         },
         {
@@ -829,7 +837,7 @@ ipcMain.handle('pty:create', async (event, payload) => {
     let shell;
     let shellArgs;
     if (!options.command) {
-      shell = isWin ? windowsShell : 'bash';
+      shell = isWin ? windowsShell : resolveUnixCommandPath(os.platform() === 'darwin' ? 'zsh' : 'bash');
       shellArgs = effectiveArgs;
     } else if ((isWin && winShells.includes(commandName)) || (!isWin && unixShells.includes(commandName))) {
       if (isWin) {
@@ -845,7 +853,7 @@ ipcMain.handle('pty:create', async (event, payload) => {
           shell = resolveWindowsCommandPath(options.command);
         }
       } else {
-        shell = options.command;
+        shell = resolveUnixCommandPath(options.command);
       }
       shellArgs = effectiveArgs;
     } else if (isWin) {
@@ -856,7 +864,7 @@ ipcMain.handle('pty:create', async (event, payload) => {
         buildPowerShellInvocation(options.command, [...effectiveArgs, ...agentMcpArgs]),
       ];
     } else {
-      shell = options.command;
+      shell = resolveUnixCommandPath(options.command);
       shellArgs = [...effectiveArgs, ...agentMcpArgs];
     }
 
